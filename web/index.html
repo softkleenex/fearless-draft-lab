@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fearless Draft Lab</title>
+  <meta name="description" content="Draft scouting and Fearless series planning for League of Legends coaches.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%234cc3ff%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2715%27 font-family=%27sans-serif%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%2304121b%27%3EFD%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">FD</span>
+      <div>
+        <h1>Fearless Draft Lab</h1>
+        <p class="tagline">Scout the opponent. Plan the whole series.</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="scout">Scout</button>
+      <button role="tab" data-tab="draft">Draft Board</button>
+      <button role="tab" data-tab="method">Method &amp; Data</button>
+    </nav>
+    <div id="source-badge" class="badge"></div>
+  </header>
+  <main id="app" aria-live="polite">
+    <p class="loading">Loading scouting pack…</p>
+  </main>
+  <footer class="foot">
+    Fearless Draft Lab is an independent hackathon project, not endorsed by Riot Games or Cloud9.
+    League of Legends is a trademark of Riot Games, Inc. Match data provided by GRID.
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
