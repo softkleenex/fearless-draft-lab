@@ -186,7 +186,7 @@ def _play_series(w: _World, feed: _Feed, a: dict, b: dict, best_of: int, start: 
             feed.emit(t, [_event({"type": "team", "id": act["team"]}, action,
                                  {"type": "character", "id": w.champ_id[act["champ"]],
                                   "state": {"id": w.champ_id[act["champ"]], "name": act["champ"]}},
-                                 {"id": feed.series_id, "games": [{"id": gid, "draftActions": list(draft_state)}]})])
+                                 {"id": feed.series_id, "games": [{"id": gid, "draftActions": [draft_state[-1]]}]})])
         locked |= {x["champ"] for x in actions if x["type"] == "pick"}
 
         # outcome: team strength + champion meta + player comfort + small blue-side edge
@@ -234,8 +234,9 @@ def _play_series(w: _World, feed: _Feed, a: dict, b: dict, best_of: int, start: 
                              (rng.uniform(500, 14000), rng.uniform(500, 14000))))
         timeline.sort(key=lambda x: x[0])
 
-        type_action = {"grub": "slayVoidGrub", "dragon": "slayDragon", "herald": "slayRiftHerald",
-                       "baron": "slayBaron"}
+        type_action = {"grub": "slayVoidGrub", "herald": "slayRiftHerald", "baron": "slayBaron"}
+        drakes = ["slayMountainDrake", "slayOceanDrake", "slayInfernalDrake", "slayCloudDrake", "slayHextechDrake",
+                  "slayChemtechDrake"]
         for sec, kind, team, victim_team, pos in timeline:
             at = game_start + timedelta(seconds=sec)
             state = {"id": feed.series_id, "games": [{"id": gid, "clock": {"currentSeconds": round(sec, 1)}}]}
@@ -243,14 +244,25 @@ def _play_series(w: _World, feed: _Feed, a: dict, b: dict, best_of: int, start: 
                 killer = rng.choice(team["players"])
                 victim = rng.choice(victim_team["players"])
                 tgt = {"type": "player", "id": victim["id"],
-                       "state": {"id": victim["id"], "name": victim["name"],
-                                 "position": {"x": round(pos[0]), "y": round(pos[1])}}}
-                feed.emit(at, [_event({"type": "player", "id": killer["id"], "state": {"id": killer["id"]}},
+                       "state": {"id": victim["id"], "name": victim["name"], "teamId": victim_team["id"],
+                                 "game": {"id": gid, "position": {"x": round(pos[0]), "y": round(pos[1])}}}}
+                feed.emit(at, [_event({"type": "player", "id": killer["id"],
+                                       "state": {"id": killer["id"], "teamId": team["id"]}},
                                       "killed", tgt, state)])
             elif kind == "tower":
-                p = credit(team, rng.choice(["top", "mid", "bot"]))
-                feed.emit(at, [_event({"type": "player", "id": p["id"]}, "destroyed",
-                                      {"type": "tower", "id": str(uuid.uuid4())}, state)])
+                if rng.random() < 0.2:  # minion-taken towers are credited to the team
+                    feed.emit(at, [_event({"type": "team", "id": team["id"]}, "destroyed",
+                                          {"type": "tower", "id": str(uuid.uuid4())}, state)])
+                else:
+                    p = credit(team, rng.choice(["top", "mid", "bot"]))
+                    feed.emit(at, [_event({"type": "player", "id": p["id"]}, "destroyed",
+                                          {"type": "tower", "id": str(uuid.uuid4())}, state)])
+                    feed.emit(at, [_event({"type": "player", "id": p["id"]}, "completed",
+                                          {"type": "destroyTower", "id": str(uuid.uuid4())}, state)])
+            elif kind == "dragon":
+                p = credit(team)
+                feed.emit(at, [_event({"type": "player", "id": p["id"]}, "completed",
+                                      {"type": rng.choice(drakes), "id": str(uuid.uuid4())}, state)])
             else:
                 p = credit(team)
                 feed.emit(at, [_event({"type": "player", "id": p["id"]}, "completed",

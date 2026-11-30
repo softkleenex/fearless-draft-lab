@@ -23,12 +23,23 @@ from typing import Iterator
 DEFAULT_DATA_DIR = "../stl-hackathon-2026-grid-starter"
 
 OBJECTIVE_TYPES = {
-    "player-completed-slayDragon": "dragon",
     "player-completed-slayVoidGrub": "grub",
     "player-completed-slayRiftHerald": "herald",
     "player-completed-slayBaron": "baron",
+    # towers arrive both as *-destroyed-tower and *-completed-destroyTower; count one of them
     "player-destroyed-tower": "tower",
+    "team-destroyed-tower": "tower",
 }
+
+
+def objective_kind(etype: str) -> str | None:
+    """GRID names elemental drakes individually (slayMountainDrake, slayOceanDrake, ...)."""
+    kind = OBJECTIVE_TYPES.get(etype)
+    if kind:
+        return kind
+    if etype.startswith("player-completed-slay") and (etype.endswith("Drake") or etype.endswith("Dragon")):
+        return "elder" if "Elder" in etype else "dragon"
+    return None
 
 
 def data_dir(explicit: str | os.PathLike | None = None) -> Path:
@@ -175,6 +186,8 @@ def _iso_seconds(ts: str) -> float:
 
 
 def _state_team_id(entity: dict) -> str | None:
+    if entity.get("type") == "team" and entity.get("id"):
+        return str(entity["id"])
     state = entity.get("state") or {}
     for key in ("teamId", "team_id"):
         if state.get(key):
@@ -186,7 +199,8 @@ def _state_team_id(entity: dict) -> str | None:
 
 
 def _position(entity: dict) -> tuple[float, float] | None:
-    pos = (entity.get("state") or {}).get("position")
+    state = entity.get("state") or {}
+    pos = state.get("position") or (state.get("game") or {}).get("position")
     if isinstance(pos, dict) and "x" in pos and "y" in pos:
         return float(pos["x"]), float(pos["y"])
     return None
@@ -213,7 +227,7 @@ def parse_feed(path: Path, games: dict[str, Game], player_team: dict[tuple[str, 
     rolled_back: set[str] = set()
     current: str | None = None
     event_drafts: dict[str, list[dict]] = {}
-    state_drafts: dict[str, list[dict]] = {}
+    state_drafts: dict[str, dict[int, dict]] = {}  # game -> sequenceNumber -> action
     first_seen: dict[str, set[str]] = {}
 
     for env in read_envelopes(path):
@@ -232,8 +246,11 @@ def parse_feed(path: Path, games: dict[str, Game], player_team: dict[tuple[str, 
             if len(state_games) == 1 and state_games[0].get("id"):
                 current = str(state_games[0]["id"])
             for gs in state_games:
+                # partial states carry only the newest draft action, full states carry all: merge by sequence
                 if gs.get("draftActions"):
-                    state_drafts[str(gs["id"])] = _draft_from_state(gs, champ_names)
+                    merged = state_drafts.setdefault(str(gs["id"]), {})
+                    for a in _draft_from_state(gs, champ_names):
+                        merged[a["seq"]] = a
 
             gid = current
             if gid is None or gid not in games:
@@ -248,7 +265,7 @@ def parse_feed(path: Path, games: dict[str, Game], player_team: dict[tuple[str, 
                             "team": str(e["actor"]["id"]), "champ": name})
                 continue
 
-            kind = OBJECTIVE_TYPES.get(etype)
+            kind = objective_kind(etype)
             is_kill = etype == "player-killed-player"
             if not kind and not is_kill:
                 continue
@@ -284,11 +301,14 @@ def parse_feed(path: Path, games: dict[str, Game], player_team: dict[tuple[str, 
                 macro.heralds += 1
             elif kind == "baron":
                 macro.barons += 1
+            elif kind == "elder":
+                macro.dragons += 1
 
     for gid in set(state_drafts) | set(event_drafts):
         if gid in games and gid not in rolled_back:
             # draftActions in state carry explicit ordering; fall back to event order
-            games[gid].actions = state_drafts.get(gid) or event_drafts.get(gid, [])
+            from_state = [state_drafts[gid][k] for k in sorted(state_drafts.get(gid, {}))]
+            games[gid].actions = from_state or event_drafts.get(gid, [])
 
 
 def load_all(root: Path, limit: int | None = None, progress=None) -> list[Game]:

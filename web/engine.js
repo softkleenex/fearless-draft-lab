@@ -244,7 +244,7 @@ export function recommendPicks(pack, series, k = 8) {
     if (n) reasons.push(`${us.name} played it ${n}x, ${pct(w, n)}% win`);
     if (Math.abs(counter) > 0.05) reasons.push(`${counter > 0 ? "favourable" : "unfavourable"} into their picks`);
     if (synergy > 0.05) reasons.push("pairs well with your picks");
-    if (deny > 0.12) reasons.push(series.mode === "hard" && gamesLeft > 0
+    if (oppWants >= 0.08) reasons.push(series.mode === "hard" && gamesLeft > 0
       ? `denies a ${opponentName(pack, series)} favourite for the rest of the series`
       : `denies a ${opponentName(pack, series)} favourite`);
     if (series.mode !== "off" && gamesLeft > 0 && comfort > 0.25) reasons.push(`burns a core pick for games ${gameNo + 1}+`);

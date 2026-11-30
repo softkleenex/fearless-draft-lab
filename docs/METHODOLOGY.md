@@ -75,8 +75,33 @@ s_c = logit((wins_c + 6) / (games_c + 12))
 - **Evaluation**: chronological 80/20 split. Champion strengths for test games are computed from training games only. The *Method & Data* tab reports log loss and accuracy against a base-rate baseline and an Elo-only model.
 - During a draft, the probability is recomputed after every pick, and the sparkline shows how it moved.
 
+## Results on the official GRID data
+
+Built from the Sky's The Limit 2026 starter repository (LCK, LEC, LTA and LCS, 2025-2026):
+
+- **1,697 valid games in 728 series, 44 teams.** 1,684 games (99.2%) have the full 20-step draft order. The rest are drafts with missing bans in the feed.
+- Draft picks parsed from the feed match `meta/rosters.csv` in **100%** of games. First blood, first dragon and first tower are each credited to exactly one team in every game.
+- **Every multi-game series in the data (556) follows hard Fearless**: no champion is ever picked twice in a series, by either team. That is why `hard` is the default mode.
+- **Win model** on a chronological hold-out (train 1,357 / test 340 games):
+
+| Model | Log loss | Accuracy |
+|---|---|---|
+| Training base rate | 0.689 | - |
+| Elo only | 0.636 | 63.8% |
+| Elo + draft | **0.635** | **65.6%** |
+
+The draft term adds a small but consistent edge over Elo. Team strength dominates single-game outcomes, which is why the app shows probabilities alongside the evidence, not as verdicts.
+
+### Feed format notes (learned from the real data)
+- A partial `seriesState` carries only the newest entry of `draftActions`, so actions are merged by `sequenceNumber`.
+- Drakes are typed per element (`player-completed-slayMountainDrake`, `...OceanDrake`, `...ElderDragon`, ...).
+- Towers appear both as `*-destroyed-tower` and `*-completed-destroyTower`, and minion-taken towers are credited to the team (`team-destroyed-tower`). Only the `destroyed` events are counted.
+- Player positions are at `state.game.position`, and team ids at `state.teamId`.
+The synthetic generator emits the same shapes, so the test suite covers these paths without shipping licensed data.
+
 ## Limits
 
-- Draft order and objective parsing were developed against the documented GRID envelope format and a synthetic feed generator (`draftlab/mock.py`). Run `python -m draftlab inspect` on the real data to confirm field names. Picks always fall back to `meta/rosters.csv` if the feed format differs.
+- Data spans two seasons and several patches. Tendencies are not yet weighted by recency or patch.
 - Matchup and synergy tables are lane-agnostic and sparse. They are shrunk heavily and only nudge the score.
-- Sample sizes for a single opponent are small, so every number in the UI is shown with its sample.
+- Sample sizes for a single opponent are small (often 60-150 games), so every number in the UI is shown with its sample.
+- The public demo uses synthetic data: the hackathon data licence allows showing results to judges and in demos, but not making the data, or packs derived from it, publicly available.
