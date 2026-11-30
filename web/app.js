@@ -326,6 +326,7 @@ function bindDraft() {
   const restart = (patch) => {
     series = E.newSeries({ ourTeam: series.ourTeam, opponent: series.opponent, mode: series.mode, bestOf: series.bestOf, ...patch });
     if (series.opponent === series.ourTeam) series.opponent = defaultOpponent(series.ourTeam);
+    ui.scoutTeam = series.opponent;
     save(); render();
   };
   $("#our-team").addEventListener("change", (e) => restart({ ourTeam: e.target.value }));

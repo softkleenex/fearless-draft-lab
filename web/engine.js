@@ -235,7 +235,7 @@ export function recommendPicks(pack, series, k = 8) {
       ? ourPicks.reduce((s, o) => s + pairLogit(pack.synergy, [champ, o].sort().join("|")), 0) / ourPicks.length : 0;
     const oppWants = oppLocked.has(champ) ? 0 : pickProbability(pack, series.opponent, champ, gameNo);
     // In hard Fearless a pick also removes the champion from the opponent for the rest of the series.
-    const deny = oppWants * (series.mode === "hard" ? 1 + 0.5 * gamesLeft : 1);
+    const deny = oppWants * (series.mode === "hard" ? 1 + 0.3 * gamesLeft : 1);
     const parts = { comfort: 2.0 * comfort, form: 1.2 * lift, meta: 0.6 * meta, counter: 0.8 * counter,
       synergy: 0.5 * synergy, deny: 0.8 * deny };
     const score = Object.values(parts).reduce((a, b) => a + b, 0);

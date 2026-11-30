@@ -57,7 +57,7 @@ Here `lift` is the opponent's smoothed win rate on c minus their overall win rat
 - `form`: your smoothed win-rate lift on c
 - `counter`: mean log-odds of c against each champion the opponent has already locked this game (pairs with fewer than 2 games are ignored; prior of 16 games)
 - `synergy`: mean log-odds of c together with your locked picks
-- `deny`: the opponent's pick probability for c. In hard Fearless it is multiplied by `1 + 0.5 × games left`, because picking a champion removes it from them for the rest of the series.
+- `deny`: the opponent's pick probability for c. In hard Fearless it is multiplied by `1 + 0.3 × games left`, because picking a champion removes it from them for the rest of the series.
 
 The card also warns when a pick **burns** one of your own core champions for later games.
 
